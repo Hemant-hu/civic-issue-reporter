@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { createIssue, geocodeAddress } from "../api/issueService";
-import { useAuth } from "../context/AuthContext";
+import { createIssue, uploadMedia, geocodeAddress } from "../api/issueService";
+import { useAuth } from "../context/useAuth";
 
 const IssueForm = () => {
   const { user } = useAuth();
@@ -23,6 +23,7 @@ const IssueForm = () => {
   const [mediaFile, setMediaFile] = useState(null);
   const [mediaPreview, setMediaPreview] = useState("");
   const [mediaType, setMediaType] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const handleGetLiveLocation = () => {
     setLocationStatus("Fetching your location...");
@@ -53,7 +54,7 @@ const IssueForm = () => {
       } else {
         setLocationStatus("Could not find coordinates for this address.");
       }
-    } catch (error) {
+    } catch {
       setLocationStatus("An error occurred while finding the address.");
     }
   };
@@ -67,6 +68,8 @@ const IssueForm = () => {
         setMediaType("image");
       } else if (file.type.startsWith("video/")) {
         setMediaType("video");
+      } else {
+        setMediaType("image");
       }
     } else {
       setMediaFile(null);
@@ -82,34 +85,42 @@ const IssueForm = () => {
       return;
     }
 
-    let mediaUrlToSave =
-      "https://images.unsplash.com/photo-1594168297979-9a6157147817";
-    if (mediaFile) {
-      mediaUrlToSave =
-        mediaType === "image"
-          ? "https://picsum.photos/600/400?" + Math.random()
-          : "https://placehold.co/600x400/31343C/EEE?text=Video+Uploaded";
-    }
-
-    const newIssue = {
-      title,
-      description,
-      category,
-      location: { lat: parseFloat(latitude), lng: parseFloat(longitude) },
-      status: "Reported",
-      reportedAt: new Date().toISOString(),
-      userId: user.id,
-      imageUrl: mediaUrlToSave,
-    };
+    setSubmitting(true);
 
     try {
+      let uploadedUrl = "";
+      let detectedMediaType = "none";
+
+      // If user selected a real file, upload it to the backend server
+      if (mediaFile) {
+        const uploadRes = await uploadMedia(mediaFile);
+        uploadedUrl = uploadRes.data.url;
+        detectedMediaType = uploadRes.data.mediaType || mediaType || "image";
+      }
+
+      const newIssue = {
+        title,
+        description,
+        category,
+        location: { lat: parseFloat(latitude), lng: parseFloat(longitude) },
+        status: "Reported",
+        reportedAt: new Date().toISOString(),
+        userId: user ? (user.id || user._id) : "1",
+        imageUrl: uploadedUrl,
+        mediaType: detectedMediaType,
+      };
+
       const response = await createIssue(newIssue);
       const createdIssue = response.data;
-      alert("Issue reported successfully!");
-      navigate("/home", { state: { newIssueId: createdIssue.id } });
+      alert("Issue reported and stored in database successfully!");
+      const targetId = createdIssue._id || createdIssue.id;
+      navigate("/home", { state: { newIssueId: targetId } });
     } catch (error) {
       console.error("Failed to report issue:", error);
-      alert("Error reporting issue. Please try again.");
+      const msg = error.response?.data?.message || "Error reporting issue. Please try again.";
+      alert(msg);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -122,6 +133,7 @@ const IssueForm = () => {
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
+          placeholder="e.g. Broken water pipe"
           required
         />
       </div>
@@ -130,6 +142,8 @@ const IssueForm = () => {
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
+          placeholder="Detailed description of the issue"
+          rows={4}
           required
         />
       </div>
@@ -199,7 +213,7 @@ const IssueForm = () => {
                   step="any"
                   value={latitude}
                   onChange={(e) => setLatitude(e.target.value)}
-                  placeholder="Latitude"
+                  placeholder="Latitude (e.g. 21.0991)"
                 />
               </div>
               <div className="form-group">
@@ -208,7 +222,7 @@ const IssueForm = () => {
                   step="any"
                   value={longitude}
                   onChange={(e) => setLongitude(e.target.value)}
-                  placeholder="Longitude"
+                  placeholder="Longitude (e.g. 78.9771)"
                 />
               </div>
             </div>
@@ -244,7 +258,9 @@ const IssueForm = () => {
         )}
       </div>
 
-      <button type="submit">Submit Report</button>
+      <button type="submit" disabled={submitting}>
+        {submitting ? "Uploading Media & Submitting..." : "Submit Report"}
+      </button>
     </form>
   );
 };

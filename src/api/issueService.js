@@ -1,14 +1,13 @@
 import axios from 'axios';
 
-const API_URL = 'http://localhost:3001';
+const API_URL = 'http://localhost:5000/api';
 
+// Issues API
 export const getIssues = () => {
-  // CORRECTED: Added '/issues' to the URL
   return axios.get(`${API_URL}/issues`); 
 };
 
 export const getIssueById = (id) => {
-  // CORRECTED: Added '/issues/' to the URL
   return axios.get(`${API_URL}/issues/${id}`); 
 };
 
@@ -20,37 +19,62 @@ export const updateIssueStatus = (id, status) => {
   return axios.patch(`${API_URL}/issues/${id}`, { status });
 };
 
-// This function is correct as is
+export const deleteIssue = (id) => {
+  return axios.delete(`${API_URL}/issues/${id}`);
+};
+
+// Media Upload API
+export const uploadMedia = (file) => {
+  const formData = new FormData();
+  formData.append('media', file);
+  return axios.post(`${API_URL}/upload`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+};
+
+// Auth & Users API
+export const loginUser = (credentials) => {
+  return axios.post(`${API_URL}/auth/login`, credentials);
+};
+
+export const registerUser = (userData) => {
+  return axios.post(`${API_URL}/auth/register`, userData);
+};
+
 export const getUsers = () => {
   return axios.get(`${API_URL}/users`);
 };
-// ... keep all your existing functions ...
 
+// Geocoding Helpers
 // This function converts a street address into coordinates using Nominatim API
 export const geocodeAddress = async (address) => {
   try {
-    const response = await axios.get(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}`);
+    const response = await axios.get(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}`
+    );
     if (response.data && response.data.length > 0) {
-      // Return the coordinates of the first result
       return {
         lat: parseFloat(response.data[0].lat),
         lng: parseFloat(response.data[0].lon),
       };
     }
-    return null; // No result found
+    return null;
   } catch (error) {
     console.error("Geocoding error:", error);
     throw error;
   }
 };
-// ... keep all your existing functions ...
 
 // This function converts coordinates into a street address
 export const reverseGeocode = async (lat, lng) => {
   try {
-    const response = await axios.get(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+    const response = await axios.get(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
+    );
     if (response.data && response.data.display_name) {
-      return response.data.display_name; // The full, formatted address
+      return response.data.display_name;
     }
     return "Address not found.";
   } catch (error) {

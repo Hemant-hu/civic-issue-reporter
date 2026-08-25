@@ -5,7 +5,7 @@ import {
   updateIssueStatus,
   reverseGeocode,
 } from "../api/issueService";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import SingleIssueMap from "../components/SingleIssueMap";
 
 const IssueDetailsPage = () => {
@@ -41,39 +41,72 @@ const IssueDetailsPage = () => {
   }, [issue]);
 
   const handleStatusChange = async (newStatus) => {
-    // ... handleStatusChange logic remains the same
+    try {
+      const issueId = issue._id || issue.id;
+      await updateIssueStatus(issueId, newStatus);
+      setIssue((currentIssue) => ({
+        ...currentIssue,
+        status: newStatus,
+      }));
+    } catch (error) {
+      console.error("Failed to update issue status:", error);
+      alert("Could not update status.");
+    }
   };
 
-  if (loading) return <p>Loading issue details...</p>;
+  if (loading) return <p>Loading issue details from MongoDB...</p>;
   if (!issue) return <p>Issue not found.</p>;
 
-  // Helper function to render the correct media type
+  // Render the real uploaded media (image or video)
   const renderMedia = () => {
-    if (!issue.imageUrl || issue.imageUrl.includes("No+Media")) {
-      return <p>No media was uploaded for this issue.</p>;
+    if (
+      !issue.imageUrl ||
+      issue.imageUrl.trim() === "" ||
+      issue.imageUrl.includes("No+Media")
+    ) {
+      return (
+        <p style={{ fontStyle: "italic", color: "var(--secondary-color)" }}>
+          No media was uploaded for this issue.
+        </p>
+      );
     }
-    // Check if the URL is our video placeholder
-    if (issue.imageUrl.includes("Video+Uploaded")) {
-      // In a real app with real video URLs, you would put the URL in the src
+
+    const isVideo =
+      issue.mediaType === "video" ||
+      /\.(mp4|webm|ogg|mov|mkv)($|\?)/i.test(issue.imageUrl);
+
+    if (isVideo) {
       return (
         <div className="media-preview-container">
-          <video controls className="media-preview" width="100%">
-            <source src="your_video_url.mp4" type="video/mp4" />
-            Your browser does not support the video tag.
+          <video
+            controls
+            src={issue.imageUrl}
+            className="media-preview"
+            style={{ width: "100%", maxHeight: "400px", borderRadius: "8px" }}
+          >
+            Your browser does not support video playback.
           </video>
-          <p style={{ textAlign: "center", fontStyle: "italic" }}>
-            Video was uploaded (placeholder shown).
-          </p>
         </div>
       );
     }
-    // Otherwise, assume it's an image
+
     return (
       <div className="media-preview-container">
         <img
           src={issue.imageUrl}
-          alt="Uploaded issue media"
+          alt={issue.title}
           className="media-preview"
+          style={{
+            width: "100%",
+            maxHeight: "400px",
+            objectFit: "cover",
+            borderRadius: "8px",
+          }}
+          onError={(e) => {
+            e.target.onerror = null;
+            e.target.src =
+              "https://placehold.co/600x400/EEE/31343C?text=Image+Unavailable";
+          }}
         />
       </div>
     );
@@ -86,7 +119,6 @@ const IssueDetailsPage = () => {
       </Link>
       <h1>{issue.title}</h1>
 
-      {/* --- NEW: Uploaded Media Section --- */}
       <div className="uploaded-media-section">
         <h3>Uploaded Media</h3>
         {renderMedia()}
@@ -126,8 +158,27 @@ const IssueDetailsPage = () => {
       </div>
 
       {user && user.role === "admin" && (
-        <div className="status-update-actions">
-          {/* ... admin buttons ... */}
+        <div className="status-update-actions" style={{ marginTop: "2rem" }}>
+          <label
+            htmlFor="status-select"
+            style={{ fontWeight: "bold", marginRight: "1rem" }}
+          >
+            Update Status:
+          </label>
+          <select
+            id="status-select"
+            value={issue.status}
+            onChange={(e) => handleStatusChange(e.target.value)}
+            style={{
+              padding: "0.5rem 1rem",
+              borderRadius: "5px",
+              border: "1px solid var(--border-color)",
+            }}
+          >
+            <option value="Reported">Reported</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
         </div>
       )}
     </div>

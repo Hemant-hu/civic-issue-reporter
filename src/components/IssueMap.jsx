@@ -4,8 +4,6 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 
 // --- Marker Icon Setup ---
-// We now define an icon for each status
-
 const shadowUrl =
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png";
 const iconDefaults = {
@@ -16,7 +14,7 @@ const iconDefaults = {
   shadowSize: [41, 41],
 };
 
-// Blue for "Reported" (our new default)
+// Blue for "Reported" (default)
 const reportedIcon = new L.Icon({
   ...iconDefaults,
   iconUrl:
@@ -44,15 +42,15 @@ const highlightedIcon = new L.Icon({
     "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png",
 });
 
-// --- Helper Components (No changes here) ---
+// --- Helper Component to fly to highlighted issue ---
 function MapEffect({ issues, highlightedIssueId }) {
   const map = useMap();
   useEffect(() => {
     if (highlightedIssueId) {
       const highlightedIssue = issues.find(
-        (issue) => issue.id === highlightedIssueId
+        (issue) => issue.id === highlightedIssueId || issue._id === highlightedIssueId
       );
-      if (highlightedIssue) {
+      if (highlightedIssue && highlightedIssue.location) {
         const { lat, lng } = highlightedIssue.location;
         map.flyTo([lat, lng], 16, { animate: true, duration: 1.5 });
       }
@@ -66,11 +64,10 @@ const IssueMap = ({ issues, highlightedIssueId }) => {
 
   // Helper function to determine which icon to use
   const getIconForIssue = (issue) => {
-    // A newly submitted issue should always be red to stand out
-    if (issue.id === highlightedIssueId) {
+    const issueId = issue._id || issue.id;
+    if (issueId === highlightedIssueId) {
       return highlightedIcon;
     }
-    // Otherwise, choose the icon based on its status
     switch (issue.status) {
       case "Resolved":
         return resolvedIcon;
@@ -85,27 +82,33 @@ const IssueMap = ({ issues, highlightedIssueId }) => {
   return (
     <MapContainer
       center={defaultPosition}
-      zoom={14}
+      zoom={13}
       style={{ height: "500px", width: "100%" }}
     >
       <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       />
-      {issues.map((issue) => (
-        <Marker
-          key={issue.id}
-          position={[issue.location.lat, issue.location.lng]}
-          // Use our helper function to set the icon dynamically
-          icon={getIconForIssue(issue)}
-        >
-          <Popup>
-            <b>{issue.title}</b>
-            <br />
-            Status: {issue.status}
-          </Popup>
-        </Marker>
-      ))}
+      {issues
+        .filter((issue) => issue.location && issue.location.lat && issue.location.lng)
+        .map((issue) => {
+          const issueId = issue._id || issue.id;
+          return (
+            <Marker
+              key={issueId}
+              position={[issue.location.lat, issue.location.lng]}
+              icon={getIconForIssue(issue)}
+            >
+              <Popup>
+                <b>{issue.title}</b>
+                <br />
+                <strong>Category:</strong> {issue.category}
+                <br />
+                <strong>Status:</strong> {issue.status}
+              </Popup>
+            </Marker>
+          );
+        })}
       <MapEffect issues={issues} highlightedIssueId={highlightedIssueId} />
     </MapContainer>
   );

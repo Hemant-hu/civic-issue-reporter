@@ -1,6 +1,5 @@
-import React, { createContext, useState, useContext } from "react";
-
-const AuthContext = createContext(null);
+import React, { useState } from "react";
+import { AuthContext } from "./authContextValue";
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -19,8 +18,4 @@ export const AuthProvider = ({ children }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  return useContext(AuthContext);
 };
