@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 
 const Header = () => {
@@ -13,24 +13,72 @@ const Header = () => {
 
   return (
     <header className="app-header">
-      <Link to="/home" className="logo">
-        Civic Issue Reporter 🏙️
+      <Link to="/" className="logo-brand">
+        <div className="logo-icon">🏙️</div>
+        <span className="logo-text">CivicReporter</span>
       </Link>
-      <nav>
-        <Link to="/home">Home</Link>
+
+      <nav className="nav-links">
+        <NavLink
+          to="/"
+          className={({ isActive }) =>
+            isActive ? "nav-link active" : "nav-link"
+          }
+        >
+          Home
+        </NavLink>
+
+        <NavLink
+          to="/explore"
+          className={({ isActive }) =>
+            isActive ? "nav-link active" : "nav-link"
+          }
+        >
+          Live Map & Feed
+        </NavLink>
+
         {user && user.role === "admin" && (
-          <Link to="/admin">Admin Dashboard</Link>
+          <NavLink
+            to="/admin"
+            className={({ isActive }) =>
+              isActive ? "nav-link active" : "nav-link"
+            }
+          >
+            Admin Portal
+          </NavLink>
         )}
+
         {user && user.role === "public" && (
-          <Link to="/report">Report Issue</Link>
+          <NavLink
+            to="/report"
+            className={({ isActive }) =>
+              isActive ? "nav-link active" : "nav-link"
+            }
+          >
+            Report Issue
+          </NavLink>
         )}
 
         {user ? (
-          <button onClick={handleLogout} className="logout-button">
-            Logout
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.8rem" }}>
+            <div className="user-profile-pill">
+              <span>👤 {user.username || "Citizen"}</span>
+              <span
+                className={`user-role-tag ${
+                  user.role === "admin" ? "admin" : ""
+                }`}
+              >
+                {user.role}
+              </span>
+            </div>
+            <button onClick={handleLogout} className="btn-logout">
+              Logout
+            </button>
+          </div>
         ) : (
-          <Link to="/login">Login</Link>
+          <Link to="/login" className="btn-login-nav">
+            Sign In / Register
+          </Link>
         )}
       </nav>
     </header>

@@ -3,7 +3,8 @@ import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import Header from "./components/Header";
 import ProtectedRoute from "./components/ProtectedRoute";
-import Root from "./components/Root"; // Import the new Root component
+import CivicChatbot from "./components/CivicChatbot";
+import LandingPage from "./pages/LandingPage";
 import HomePage from "./pages/HomePage";
 import ReportIssuePage from "./pages/ReportIssuePage";
 import IssueDetailsPage from "./pages/IssueDetailsPage";
@@ -18,30 +19,20 @@ function App() {
         <Header />
         <main className="container">
           <Routes>
-            {/* The root path now redirects based on auth status */}
-            <Route path="/" element={<Root />} />
+            {/* Public Landing Homepage */}
+            <Route path="/" element={<LandingPage />} />
 
-            {/* Public login page */}
+            {/* Public Map & Issue Explorer */}
+            <Route path="/explore" element={<HomePage />} />
+            <Route path="/home" element={<HomePage />} />
+
+            {/* Public Authentication */}
             <Route path="/login" element={<LoginPage />} />
 
-            {/* --- PROTECTED ROUTES --- */}
-            {/* The homepage is now at /home and is protected */}
-            <Route
-              path="/home"
-              element={
-                <ProtectedRoute>
-                  <HomePage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/issue/:id"
-              element={
-                <ProtectedRoute>
-                  <IssueDetailsPage />
-                </ProtectedRoute>
-              }
-            />
+            {/* Issue Details Tracker */}
+            <Route path="/issue/:id" element={<IssueDetailsPage />} />
+
+            {/* Protected Citizen Route: Report Issue */}
             <Route
               path="/report"
               element={
@@ -50,6 +41,8 @@ function App() {
                 </ProtectedRoute>
               }
             />
+
+            {/* Protected Admin Route: Municipal Dashboard */}
             <Route
               path="/admin"
               element={
@@ -60,6 +53,8 @@ function App() {
             />
           </Routes>
         </main>
+        {/* Floating AI Civic & Admin Chatbot */}
+        <CivicChatbot />
       </Router>
     </AuthProvider>
   );
